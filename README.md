@@ -1,40 +1,52 @@
-<div align="center">
+# Kurukshetra Backend — Adaptive Cyber Deception & Threat Intelligence Platform
 
-# Kurukshetra Backend
-### Adaptive Cyber Deception & Threat Intelligence Platform
+**Kurukshetra-Backend** is the core ingestion, analysis, and real-time alerting engine built with **FastAPI** and **MongoDB**. It receives live telemetry from distributed honeypot sensors (SSH, HTTP, FTP, API), extracts Indicators of Compromise (IOCs), calculates deterministic risk scores, generates behavioral attacker DNA fingerprints, maps observed actions to **MITRE ATT&CK**, performs AI-powered threat intelligence analysis using **Groq (`llama-3.1-8b-instant`)**, logs tamper-evident evidence to a **Blockchain Evidence Ledger**, and broadcasts live alerts to the SOC dashboard over **WebSockets**.
 
-Real-time honeypot telemetry ingestion, IOC extraction, MITRE ATT&CK mapping, attacker DNA fingerprinting, Groq Llama AI threat analysis, and live WebSocket alerts — built with **FastAPI** and **MongoDB**.
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%7C%20Local-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Groq](https://img.shields.io/badge/AI-Groq%20Llama%203.1%208B-F55036?style=flat-square)](https://groq.com/)
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%7C%20Local-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![Groq](https://img.shields.io/badge/AI-Groq%20Llama%203.1%208B-F55036?style=for-the-badge)](https://groq.com/)
-
-[Live Dashboard](https://kurukshetra-frontend-pi.vercel.app/) • [API Docs (Local)](http://127.0.0.1:8000/docs) • [Report Bug](https://github.com/TeamSamay/Kurukshetra-Backend/issues)
-
-</div>
+- **Live SOC Dashboard:** https://kurukshetra-frontend-pi.vercel.app/
+- **Local API Documentation (Swagger UI):** http://127.0.0.1:8000/docs
+- **Local WebSocket Stream:** `ws://127.0.0.1:8000/ws/attacks`
 
 ---
 
-## Overview
+## Table of Contents
 
-**Kurukshetra-Backend** is the core processing engine and API layer for the Adaptive Cyber Deception & Threat Intelligence Platform. It ingests live attack telemetry from distributed honeypots (SSH, HTTP, FTP, API), enriches each session with deterministic risk scoring and AI-powered threat reports, records tamper-evident evidence, and pushes real-time alerts to the SOC dashboard via WebSockets.
-
-### Key Features
-
-- **Real-Time Honeypot Ingestion:** Low-latency `POST /api/events` pipeline for SSH, HTTP, FTP, and custom decoy services.
-- **Automated IOC Extraction:** Parses IPs, file hashes, domains, and attacker tools directly from raw event payloads.
-- **Deterministic Risk Scoring (0–100):** Dynamically evaluates session severity (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) as an attack unfolds.
-- **Attacker DNA Fingerprinting:** Generates behavioral signatures (e.g., `SSH-RECON-CRED-E4`) to correlate repeat offenders across sessions.
-- **MITRE ATT&CK Mapping:** Automatically maps observed commands and TTPs to standard MITRE techniques.
-- **AI Threat Analysis (Groq):** Uses `llama-3.1-8b-instant` with high-speed in-memory caching to generate concise, actionable threat intelligence reports.
-- **Blockchain Evidence Ledger:** Maintains tamper-evident records for incident forensics and auditing.
-- **Live WebSocket Alerts & Containment:** Broadcasts `NEW_EVENT` and `SESSION_CONTAINED` payloads to connected SOC dashboards in real time.
+1. [Key Features](#key-features)
+2. [System Architecture](#system-architecture)
+3. [Tech Stack](#tech-stack)
+4. [Project Structure](#project-structure)
+5. [Prerequisites](#prerequisites)
+6. [Installation & Setup](#installation--setup)
+7. [Environment Variables](#environment-variables)
+8. [Running with Docker](#running-with-docker)
+9. [API Reference](#api-reference)
+10. [Integration Guide (Payloads & WebSockets)](#integration-guide-payloads--websockets)
+11. [Testing & Utility Scripts](#testing--utility-scripts)
+12. [Troubleshooting](#troubleshooting)
+13. [Contributors](#contributors)
 
 ---
 
-## Architecture Pipeline
+## Key Features
+
+- **Real-Time Honeypot Telemetry Ingestion:** High-throughput `POST /api/events` endpoint supporting SSH, HTTP, FTP, and custom decoy services.
+- **Automated IOC Extraction:** Parses and stores IP addresses, file hashes, domains, URLs, and attacker tools directly from raw event payloads.
+- **Deterministic Risk Scoring (0–100):** Continuously recalculates session risk and classifies threats as `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` as new events arrive.
+- **Attacker DNA Fingerprinting:** Generates behavioral signatures (for example, `SSH-RECON-CRED-E4`) to cluster and identify repeat attackers across multiple sessions.
+- **MITRE ATT&CK Mapping:** Automatically maps observed commands, exploits, and behaviors to standard MITRE ATT&CK techniques and tactics.
+- **AI Threat Intelligence (Groq):** Uses `llama-3.1-8b-instant` with in-memory caching to generate fast, structured incident summaries and recommended mitigation steps.
+- **Blockchain Evidence Ledger:** Records tamper-evident cryptographic entries for forensic auditing and incident integrity.
+- **Live WebSocket Alerts:** Pushes `NEW_EVENT` and `SESSION_CONTAINED` notifications directly to connected SOC dashboards with zero polling.
+- **One-Click Session Containment:** Exposes an isolation endpoint to mark active attack sessions as `CONTAINED` and alert analysts immediately.
+
+---
+
+## System Architecture
 
 ```text
 Honeypot Sensors (SSH / HTTP / FTP / API)
@@ -43,16 +55,109 @@ Honeypot Sensors (SSH / HTTP / FTP / API)
       FastAPI (POST /api/events)
                  │
                  ▼
-MongoDB (events, attack_sessions, iocs, attackers, mitre, reports)
+MongoDB Collections:
+  events | attack_sessions | iocs | attackers | mitre | reports
                  │
                  ▼
-Processing Engine:
-  • IOC Extraction
-  • Deterministic Risk Scoring (0–100)
-  • Attacker DNA Fingerprinting
-  • MITRE ATT&CK Mapping
-  • Groq Llama 3.1 AI Threat Analysis (cached)
-  • Blockchain Evidence Ledger
+Enrichment & Analysis Pipeline:
+  1. IOC Extraction
+  2. Deterministic Risk Scoring (0–100)
+  3. Attacker DNA Fingerprinting
+  4. MITRE ATT&CK Technique Mapping
+  5. Groq Llama 3.1 AI Threat Analysis (with caching)
+  6. Blockchain Evidence Ledger Logging
                  │
                  ▼
    WebSocket Broadcast (/ws/attacks) ──► Live SOC Dashboard
+
+ech StackLayerTechnologyPurposeAPI FrameworkFastAPI (Python 3.10+)REST API, WebSocket server, and OpenAPI docsASGI ServerUvicornHigh-performance async serverDatabaseMongoDB (Local / Atlas)Stores events, sessions, IOCs, attackers, MITRE mappings, and reportsAI / LLMGroq (llama-3.1-8b-instant)Fast threat intelligence report generation with cachingReal-TimeWebSocketsLive alert push to the SOC frontendContainerizationDocker & Docker ComposeReproducible local and cloud deploymentProject StructureKurukshetra-Backend/
+├── app/                   # Core FastAPI app, routes, schemas, services, and AI engine
+├── .env.example           # Template for required environment variables
+├── Dockerfile             # Production container image definition
+├── docker-compose.yml     # Multi-service orchestration for local development
+├── requirements.txt       # Python package dependencies
+├── simulate.py            # Live attack telemetry simulator for testing risk evolution
+├── seed_database.py       # Optional script to populate initial sample data
+├── clear_mock_data.py     # Utility to remove mock/test records for pure live telemetry
+├── test_all.py            # Unit and REST API test suite
+└── test_e2e_platform.py   # End-to-end platform verification script
+PrerequisitesBefore running the project locally, make sure you have:Python 3.10 or higher installedMongoDB running locally (mongodb://127.0.0.1:27017) or a MongoDB Atlas cluster URIGroq API Key from the Groq Console (for AI threat analysis)Git installed (and Docker if running via containers)Installation & Setup1. Clone the RepositoryBashgit clone [https://github.com/TeamSamay/Kurukshetra-Backend.git](https://github.com/TeamSamay/Kurukshetra-Backend.git)
+cd Kurukshetra-Backend
+2. Create and Activate a Virtual EnvironmentWindows (PowerShell):PowerShellpython -m venv venv
+.\venv\Scripts\activate
+Linux / macOS:Bashpython3 -m venv venv
+source venv/bin/activate
+3. Install DependenciesBashpip install -r requirements.txt
+4. Configure Environment VariablesCopy the example file and add your credentials:Bashcp .env.example .env
+Open .env and fill in your MongoDB connection URI and Groq API key.5. Start the ServerBashuvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+Once running, open:Interactive API Docs (Swagger): http://127.0.0.1:8000/docsAlternative API Docs (ReDoc): http://127.0.0.1:8000/redocWebSocket Endpoint: ws://127.0.0.1:8000/ws/attacksEnvironment VariablesRefer to .env.example in the repository root for the exact variable names. Typical required settings include:VariableDescriptionExampleMONGO_URIMongoDB local or Atlas connection stringmongodb://127.0.0.1:27017DB_NAMETarget database name in MongoDBkurukshetraGROQ_API_KEYAPI key for Groq Llama 3.1 threat analysisgsk_xxxxxxxxxxxx(Do not commit your .env file to version control.)Running with DockerTo build and launch the backend in an isolated container:Bashdocker compose up --build
+To run it in the background:Bashdocker compose up -d --build
+To stop the containers:Bashdocker compose down
+API ReferenceMethodEndpointDescriptionPOST/api/eventsIngest a live honeypot event and run the full enrichment pipelineGET/api/dashboard/summaryFetch live KPI counts, top MITRE techniques, and recent attacksGET/api/attacksList all attack sessions with risk scores, status, and DNA fingerprintsGET/api/sessions/{session_id}Get detailed telemetry and ordered event timeline for a sessionGET/api/iocsRetrieve extracted Indicators of Compromise (IPs, hashes, domains, tools)GET/api/attackersView correlated attacker behavioral DNA profilesGET/api/mitre/{session_id}List MITRE ATT&CK techniques mapped to a specific sessionGET/api/reports/{session_id}Retrieve the full threat intelligence report with Groq AI analysisPOST/api/sessions/{session_id}/containIsolate/contain an active attack session and trigger a live alertIntegration Guide (Payloads & WebSockets)1. Ingesting a Honeypot Event (POST /api/events)Send a JSON payload whenever an attacker interacts with a honeypot sensor:{
+  "event_id": "EVT-001",
+  "session_id": "ATK-001",
+  "source_ip": "192.168.1.15",
+  "target_ip": "192.168.1.20",
+  "service": "ssh",
+  "timestamp": "2026-09-11T10:30:00Z",
+  "event_type": "command",
+  "event": "whoami",
+  "metadata": {}
+}
+Sample Response (200 OK):{
+  "status": "success",
+  "message": "Event ingested and processed successfully",
+  "event_id": "EVT-001",
+  "session_id": "ATK-001",
+  "current_session_risk": 30,
+  "risk_level": "LOW",
+  "fingerprint": "SSH-RECON-A1"
+}
+2. WebSocket Events (ws://127.0.0.1:8000/ws/attacks)NEW_EVENT (Broadcast on every ingested honeypot event){
+  "type": "NEW_EVENT",
+  "data": {
+    "event": {
+      "event_id": "EVT-001",
+      "session_id": "ATK-001",
+      "source_ip": "192.168.1.15",
+      "service": "ssh",
+      "event": "whoami"
+    },
+    "session": {
+      "session_id": "ATK-001",
+      "risk_score": 75,
+      "risk_level": "HIGH",
+      "fingerprint": "SSH-RECON-CRED-E4",
+      "status": "ACTIVE"
+    },
+    "extracted_iocs": [],
+    "mitre_matches": []
+  }
+}
+SESSION_CONTAINED (Broadcast when an analyst isolates a session){
+  "type": "SESSION_CONTAINED",
+  "data": {
+    "session_id": "ATK-001",
+    "containment_info": {
+      "status": "CONTAINED",
+      "action": "ISOLATE",
+      "timestamp": "2026-09-11T10:35:00Z"
+    }
+  }
+}
+Testing & Utility ScriptsRun these scripts from the repository root with your virtual environment active:Bash# 1. Simulate live attack telemetry and watch risk scores evolve in real time
+python simulate.py
+
+# 2. Run unit and API integration tests
+python test_all.py
+
+# 3. Run the end-to-end platform verification suite
+python test_e2e_platform.py
+
+# 4. Optional: Seed the database with sample attack sessions
+python seed_database.py
+
+# 5. Clear all mock/test data before switching to pure live honeypot telemetry
+python clear_mock_data.py
+TroubleshootingMongoDB connection errors: Confirm MongoDB is running locally (mongod) or that your Atlas IP allowlist permits your current IP address.Groq AI report errors: Verify your GROQ_API_KEY is correctly set in .env and has active quota.Port 8000 already in use: Start Uvicorn on another port using uvicorn app.main:app --reload --port 8001.WebSocket not receiving updates: Ensure the frontend points to ws://127.0.0.1:8000/ws/attacks (or wss:// when deployed over HTTPS).ContributorsSamay Powade — @Samay-AI-Verse
+   
