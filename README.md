@@ -70,7 +70,24 @@ Enrichment & Analysis Pipeline:
                  ▼
    WebSocket Broadcast (/ws/attacks) ──► Live SOC Dashboard
 
-ech StackLayerTechnologyPurposeAPI FrameworkFastAPI (Python 3.10+)REST API, WebSocket server, and OpenAPI docsASGI ServerUvicornHigh-performance async serverDatabaseMongoDB (Local / Atlas)Stores events, sessions, IOCs, attackers, MITRE mappings, and reportsAI / LLMGroq (llama-3.1-8b-instant)Fast threat intelligence report generation with cachingReal-TimeWebSocketsLive alert push to the SOC frontendContainerizationDocker & Docker ComposeReproducible local and cloud deploymentProject StructureKurukshetra-Backend/
+
+'''
+
+## Tech Stack
+
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| **API Framework** | FastAPI (Python 3.10+) | REST API, WebSocket server, and OpenAPI docs |
+| **ASGI Server** | Uvicorn | High-performance async server |
+| **Database** | MongoDB (Local / Atlas) | Stores events, sessions, IOCs, attackers, MITRE mappings, and reports |
+| **AI / LLM** | Groq (`llama-3.1-8b-instant`) | Fast threat intelligence report generation with caching |
+| **Real-Time** | WebSockets | Live alert push to the SOC frontend |
+| **Containerization** | Docker & Docker Compose | Reproducible local and cloud deployment |
+
+## Project Structure
+
+```text
+Kurukshetra-Backend/
 ├── app/                   # Core FastAPI app, routes, schemas, services, and AI engine
 ├── .env.example           # Template for required environment variables
 ├── Dockerfile             # Production container image definition
@@ -81,19 +98,124 @@ ech StackLayerTechnologyPurposeAPI FrameworkFastAPI (Python 3.10+)REST API, WebS
 ├── clear_mock_data.py     # Utility to remove mock/test records for pure live telemetry
 ├── test_all.py            # Unit and REST API test suite
 └── test_e2e_platform.py   # End-to-end platform verification script
-PrerequisitesBefore running the project locally, make sure you have:Python 3.10 or higher installedMongoDB running locally (mongodb://127.0.0.1:27017) or a MongoDB Atlas cluster URIGroq API Key from the Groq Console (for AI threat analysis)Git installed (and Docker if running via containers)Installation & Setup1. Clone the RepositoryBashgit clone [https://github.com/TeamSamay/Kurukshetra-Backend.git](https://github.com/TeamSamay/Kurukshetra-Backend.git)
+```
+
+## Prerequisites
+
+Before running the project locally, make sure you have:
+
+- **Python 3.10** or higher installed
+- **MongoDB** running locally (`mongodb://127.0.0.1:27017`) or a MongoDB Atlas cluster URI
+- **Groq API Key** from the Groq Console (for AI threat analysis)
+- **Git** installed (and **Docker** if running via containers)
+
+## Installation & Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/TeamSamay/Kurukshetra-Backend.git
 cd Kurukshetra-Backend
-2. Create and Activate a Virtual EnvironmentWindows (PowerShell):PowerShellpython -m venv venv
+```
+
+### 2. Create and Activate a Virtual Environment
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv venv
 .\venv\Scripts\activate
-Linux / macOS:Bashpython3 -m venv venv
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv venv
 source venv/bin/activate
-3. Install DependenciesBashpip install -r requirements.txt
-4. Configure Environment VariablesCopy the example file and add your credentials:Bashcp .env.example .env
-Open .env and fill in your MongoDB connection URI and Groq API key.5. Start the ServerBashuvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-Once running, open:Interactive API Docs (Swagger): http://127.0.0.1:8000/docsAlternative API Docs (ReDoc): http://127.0.0.1:8000/redocWebSocket Endpoint: ws://127.0.0.1:8000/ws/attacksEnvironment VariablesRefer to .env.example in the repository root for the exact variable names. Typical required settings include:VariableDescriptionExampleMONGO_URIMongoDB local or Atlas connection stringmongodb://127.0.0.1:27017DB_NAMETarget database name in MongoDBkurukshetraGROQ_API_KEYAPI key for Groq Llama 3.1 threat analysisgsk_xxxxxxxxxxxx(Do not commit your .env file to version control.)Running with DockerTo build and launch the backend in an isolated container:Bashdocker compose up --build
-To run it in the background:Bashdocker compose up -d --build
-To stop the containers:Bashdocker compose down
-API ReferenceMethodEndpointDescriptionPOST/api/eventsIngest a live honeypot event and run the full enrichment pipelineGET/api/dashboard/summaryFetch live KPI counts, top MITRE techniques, and recent attacksGET/api/attacksList all attack sessions with risk scores, status, and DNA fingerprintsGET/api/sessions/{session_id}Get detailed telemetry and ordered event timeline for a sessionGET/api/iocsRetrieve extracted Indicators of Compromise (IPs, hashes, domains, tools)GET/api/attackersView correlated attacker behavioral DNA profilesGET/api/mitre/{session_id}List MITRE ATT&CK techniques mapped to a specific sessionGET/api/reports/{session_id}Retrieve the full threat intelligence report with Groq AI analysisPOST/api/sessions/{session_id}/containIsolate/contain an active attack session and trigger a live alertIntegration Guide (Payloads & WebSockets)1. Ingesting a Honeypot Event (POST /api/events)Send a JSON payload whenever an attacker interacts with a honeypot sensor:{
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+Copy the example file and add your credentials:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and fill in your MongoDB connection URI and Groq API key.
+
+### 5. Start the Server
+
+```bash
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Once running, open:
+
+- **Interactive API Docs (Swagger):** `http://127.0.0.1:8000/docs`
+- **Alternative API Docs (ReDoc):** `http://127.0.0.1:8000/redoc`
+- **WebSocket Endpoint:** `ws://127.0.0.1:8000/ws/attacks`
+
+## Environment Variables
+
+Refer to `.env.example` in the repository root for the exact variable names. Typical required settings include:
+
+| Variable | Description | Example |
+| :--- | :--- | :--- |
+| `MONGO_URI` | MongoDB local or Atlas connection string | `mongodb://127.0.0.1:27017` |
+| `DB_NAME` | Target database name in MongoDB | `kurukshetra` |
+| `GROQ_API_KEY` | API key for Groq Llama 3.1 threat analysis | `gsk_xxxxxxxxxxxx` |
+
+> Do not commit your `.env` file to version control.
+
+## Running with Docker
+
+To build and launch the backend in an isolated container:
+
+```bash
+docker compose up --build
+```
+
+To run it in the background:
+
+```bash
+docker compose up -d --build
+```
+
+To stop the containers:
+
+```bash
+docker compose down
+```
+
+## API Reference
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/events` | Ingest a live honeypot event and run the full enrichment pipeline |
+| `GET` | `/api/dashboard/summary` | Fetch live KPI counts, top MITRE techniques, and recent attacks |
+| `GET` | `/api/attacks` | List all attack sessions with risk scores, status, and DNA fingerprints |
+| `GET` | `/api/sessions/{session_id}` | Get detailed telemetry and ordered event timeline for a session |
+| `GET` | `/api/iocs` | Retrieve extracted Indicators of Compromise (IPs, hashes, domains, tools) |
+| `GET` | `/api/attackers` | View correlated attacker behavioral DNA profiles |
+| `GET` | `/api/mitre/{session_id}` | List MITRE ATT&CK techniques mapped to a specific session |
+| `GET` | `/api/reports/{session_id}` | Retrieve the full threat intelligence report with Groq AI analysis |
+| `POST` | `/api/sessions/{session_id}/contain` | Isolate/contain an active attack session and trigger a live alert |
+
+## Integration Guide (Payloads & WebSockets)
+
+### 1. Ingesting a Honeypot Event (`POST /api/events`)
+
+Send a JSON payload whenever an attacker interacts with a honeypot sensor:
+
+```json
+{
   "event_id": "EVT-001",
   "session_id": "ATK-001",
   "source_ip": "192.168.1.15",
@@ -104,7 +226,12 @@ API ReferenceMethodEndpointDescriptionPOST/api/eventsIngest a live honeypot even
   "event": "whoami",
   "metadata": {}
 }
-Sample Response (200 OK):{
+```
+
+**Sample Response (`200 OK`):**
+
+```json
+{
   "status": "success",
   "message": "Event ingested and processed successfully",
   "event_id": "EVT-001",
@@ -113,7 +240,14 @@ Sample Response (200 OK):{
   "risk_level": "LOW",
   "fingerprint": "SSH-RECON-A1"
 }
-2. WebSocket Events (ws://127.0.0.1:8000/ws/attacks)NEW_EVENT (Broadcast on every ingested honeypot event){
+```
+
+### 2. WebSocket Events (`ws://127.0.0.1:8000/ws/attacks`)
+
+**`NEW_EVENT` (Broadcast on every ingested honeypot event):**
+
+```json
+{
   "type": "NEW_EVENT",
   "data": {
     "event": {
@@ -134,7 +268,12 @@ Sample Response (200 OK):{
     "mitre_matches": []
   }
 }
-SESSION_CONTAINED (Broadcast when an analyst isolates a session){
+```
+
+**`SESSION_CONTAINED` (Broadcast when an analyst isolates a session):**
+
+```json
+{
   "type": "SESSION_CONTAINED",
   "data": {
     "session_id": "ATK-001",
@@ -145,7 +284,14 @@ SESSION_CONTAINED (Broadcast when an analyst isolates a session){
     }
   }
 }
-Testing & Utility ScriptsRun these scripts from the repository root with your virtual environment active:Bash# 1. Simulate live attack telemetry and watch risk scores evolve in real time
+```
+
+## Testing & Utility Scripts
+
+Run these scripts from the repository root with your virtual environment active:
+
+```bash
+# 1. Simulate live attack telemetry and watch risk scores evolve in real time
 python simulate.py
 
 # 2. Run unit and API integration tests
@@ -159,5 +305,19 @@ python seed_database.py
 
 # 5. Clear all mock/test data before switching to pure live honeypot telemetry
 python clear_mock_data.py
-TroubleshootingMongoDB connection errors: Confirm MongoDB is running locally (mongod) or that your Atlas IP allowlist permits your current IP address.Groq AI report errors: Verify your GROQ_API_KEY is correctly set in .env and has active quota.Port 8000 already in use: Start Uvicorn on another port using uvicorn app.main:app --reload --port 8001.WebSocket not receiving updates: Ensure the frontend points to ws://127.0.0.1:8000/ws/attacks (or wss:// when deployed over HTTPS).ContributorsSamay Powade — @Samay-AI-Verse
+```
+
+## Troubleshooting
+
+- **MongoDB connection errors:** Confirm MongoDB is running locally (`mongod`) or that your Atlas IP allowlist permits your current IP address.
+- **Groq AI report errors:** Verify your `GROQ_API_KEY` is correctly set in `.env` and has active quota.
+- **Port 8000 already in use:** Start Uvicorn on another port using `uvicorn app.main:app --reload --port 8001`.
+- **WebSocket not receiving updates:** Ensure the frontend points to `ws://127.0.0.1:8000/ws/attacks` (or `wss://` when deployed over HTTPS).
+
+## Contributors
+
+- **Samay Powade** — [@Samay-AI-Verse](https://github.com)
+
+
+
    
